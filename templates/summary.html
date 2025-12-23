@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Summary - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="bi bi-bar-chart"></i> Expense Summary
+        </h1>
+    </div>
+</div>
+
+<!-- Filter Controls -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="month" class="form-label">Month (Optional)</label>
+                        <select name="month" id="month" class="form-select">
+                            <option value="">All Months</option>
+                            {% for i in range(1, 13) %}
+                                <option value="{{ i }}" {% if month == i %}selected{% endif %}>
+                                    {% set month_names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] %}
+                                    {{ month_names[i-1] }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="year" class="form-label">Year</label>
+                        <select name="year" id="year" class="form-select">
+                            {% for y in range(2020, current_year + 2) %}
+                                <option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-funnel"></i> Update Summary
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3 class="mb-1">₹{{ "%.2f"|format(summary.total) }}</h3>
+                <p class="mb-0">
+                    {% if month %}
+                        {{ moment().month(month-1).format('MMMM') }} {{ year }} Total
+                    {% else %}
+                        Total Expenses ({{ year }})
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if summary.count > 0 %}
+<!-- Summary Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-receipt fs-1 text-primary"></i>
+                <h4 class="mt-2">{{ summary.count }}</h4>
+                <p class="text-muted mb-0">Total Expenses</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-currency-rupee fs-1 text-success"></i>
+                <h4 class="mt-2">₹{{ "%.2f"|format(summary.total) }}</h4>
+                <p class="text-muted mb-0">Total Amount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-calculator fs-1 text-info"></i>
+                <h4 class="mt-2">₹{{ "%.2f"|format(summary.total / summary.count) }}</h4>
+                <p class="text-muted mb-0">Average Expense</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-tags fs-1 text-warning"></i>
+                <h4 class="mt-2">{{ summary.categories|length }}</h4>
+                <p class="text-muted mb-0">Categories Used</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Category Breakdown -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-pie-chart"></i> Category Breakdown
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Category</th>
+                                <th class="text-end">Amount</th>
+                                <th class="text-end">Percentage</th>
+                                <th>Visual</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for category, amount in summary.categories.items()|sort(attribute=1, reverse=true) %}
+                                {% set percentage = (amount / summary.total * 100) if summary.total > 0 else 0 %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ category }}</span>
+                                    </td>
+                                    <td class="text-end fw-bold text-success">₹{{ "%.2f"|format(amount) }}</td>
+                                    <td class="text-end">{{ "%.1f"|format(percentage) }}%</td>
+                                    <td>
+                                        <div class="progress" style="height: 20px; width: 150px;">
+                                            <div class="progress-bar" 
+                                                 role="progressbar" 
+                                                 style="width: {{ percentage }}%" 
+                                                 aria-valuenow="{{ percentage }}" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                                {{ "%.1f"|format(percentage) }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Expenses -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-clock-history"></i> Recent Expenses
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if summary.recent %}
+                    {% for expense in summary.recent %}
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <div>
+                                <div class="fw-medium">{{ expense.description[:25] }}{% if expense.description|length > 25 %}...{% endif %}</div>
+                                <small class="text-muted">{{ expense.date }} • {{ expense.category }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="fw-bold text-success">₹{{ "%.2f"|format(expense.amount) }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('expenses') }}" class="btn btn-sm btn-outline-primary">
+                            View All Expenses <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-inbox fs-3 text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">No recent expenses</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Quick Stats -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="bi bi-graph-up"></i> Quick Stats
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if summary.categories %}
+                    {% set top_category = summary.categories.items()|sort(attribute=1, reverse=true)|first %}
+                    {% set lowest_category = summary.categories.items()|sort(attribute=1)|first %}
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">Highest Spending Category</small>
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-medium">{{ top_category[0] }}</span>
+                            <span class="text-success">₹{{ "%.2f"|format(top_category[1]) }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">Lowest Spending Category</small>
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-medium">{{ lowest_category[0] }}</span>
+                            <span class="text-success">₹{{ "%.2f"|format(lowest_category[1]) }}</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <small class="text-muted">Daily Average</small>
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-medium">Per Day</span>
+                            <span class="text-success">₹{{ "%.2f"|format(summary.total / 30) }}</span>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- No Data State -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-bar-chart fs-1 text-muted"></i>
+                <h4 class="text-muted mt-3">No Data Available</h4>
+                <p class="text-muted">
+                    {% if month %}
+                        No expenses found for {{ moment().month(month-1).format('MMMM') }} {{ year }}.
+                    {% else %}
+                        No expenses found for {{ year }}.
+                    {% endif %}
+                </p>
+                <a href="{{ url_for('add_expense') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Add Your First Expense
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-submit form when year changes
+document.getElementById('year').addEventListener('change', function() {
+    this.form.submit();
+});
+</script>
+{% endblock %}
